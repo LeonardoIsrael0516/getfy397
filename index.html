@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    <title>getfy - checkout de alta conversão</title>
+    <meta name="description" content="getfy - checkout de alta conversão" />
+    <meta name="author" content="getfy" />
+
+    <meta property="og:title" content="getfy - checkout de alta conversão" />
+    <meta property="og:description" content="getfy - checkout de alta conversão" />
+    <meta property="og:type" content="website" />
+    <meta property="og:image" content="/dashboard-preview.png" />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@getfy" />
+    <meta name="twitter:image" content="/dashboard-preview.png" />
+
+    <!-- Meta Pixel Code -->
+    <script>
+      !function(f,b,e,v,n,t,s)
+      {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+      n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+      if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+      n.queue=[];t=b.createElement(e);t.async=!0;
+      t.src=v;s=b.getElementsByTagName(e)[0];
+      s.parentNode.insertBefore(t,s)}(window, document,'script',
+      'https://connect.facebook.net/en_US/fbevents.js');
+      fbq('init', '1517001036050499');
+      fbq('track', 'PageView');
+    </script>
+    <!-- End Meta Pixel Code -->
+
+    <!-- UTMify Script -->
+    <script
+      src="https://cdn.utmify.com.br/scripts/utms/latest.js"
+      data-utmify-prevent-xcod-sck
+      data-utmify-prevent-subids
+      async
+      defer
+    ></script>
+
+    <!-- Starfy Track Script -->
+    <script>
+      (function() {
+        const STARFY_TRACK_ID = 'st_69528d751d3f5601fb0e3d2b17ff5';
+        const TRACK_EVENT_ENDPOINT = 'https://www.getfy.online/api/api.php';
+        const TRACK_BEACON_ENDPOINT = 'https://www.getfy.online/api/track_beacon.php';
+        const CHECKOUT_BASE_URL = 'https://www.getfy.online/checkout?p=';
+        const CHECKOUT_ENDPOINT_PARTIAL = 'checkout'; // Para detecção de forms (URL limpa sem .php)
+        const TRACKING_PRODUCT_DB_ID = '14'; 
+
+        console.log('Starfy Track Script Loaded. Tracking ID:', STARFY_TRACK_ID, 'Checkout Base URL:', CHECKOUT_BASE_URL);
+
+        // Função para obter parâmetros UTM da URL
+        function getUrlUtmParameters() {
+          const urlParams = new URLSearchParams(window.location.search);
+          const utmParams = {};
+          const utmKeys = ['utm_source', 'utm_campaign', 'utm_medium', 'utm_content', 'utm_term', 'src', 'sck'];
+          utmKeys.forEach(key => {
+            utmParams[key] = urlParams.get(key);
+          });
+          return utmParams;
+        }
+
+        const utmParameters = getUrlUtmParameters();
+
+        function getSessionId() {
+          let sessionId = localStorage.getItem('starfy_session_id');
+          if (!sessionId) {
+            // Gera Session ID
+            sessionId = 's_' + Date.now() + Math.random().toString(36).substr(2, 9);
+            localStorage.setItem('starfy_session_id', sessionId);
+          }
+          return sessionId;
+        }
+
+        const sessionId = getSessionId();
+
+        // Envia evento para o endpoint de rastreamento via API (POST)
+        function sendEvent(eventType, eventData = {}) {
+          // Apenas para eventos que não são Page View (como initiate_checkout ou purchase, se usados)
+          const payload = {
+            action: 'record_tracking_event', 
+            tracking_id: STARFY_TRACK_ID,
+            session_id: sessionId,
+            event_type: eventType,
+            event_data: {
+              ...eventData,
+              url: window.location.href,
+              referrer: document.referrer,
+              ...utmParameters 
+            }
+          };
+          
+          console.log('Starfy Track: Sending event', eventType, 'with payload:', payload);
+
+          fetch(TRACK_EVENT_ENDPOINT, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          }).then(response => {
+            if (!response.ok) {
+              console.error('Starfy Track: Erro ao enviar evento ' + eventType + ':', response.statusText);
+            } else {
+              console.log('Starfy Track: Evento ' + eventType + ' enviado com sucesso.');
+            }
+          }).catch(error => {
+            console.error('Starfy Track: Erro de rede ao enviar evento ' + eventType + ':', error);
+          });
+        }
+
+        // Rastreia a visualização de página usando um beacon transparente (GET via imagem)
+        function trackPageViewBeacon() {
+          const img = new Image();
+          const eventDataString = encodeURIComponent(JSON.stringify({
+            url: window.location.href,
+            referrer: document.referrer,
+            ...utmParameters 
+          }));
+          
+          // A URL do beacon é usada para o evento page_view
+          img.src = `${TRACK_BEACON_ENDPOINT}?tracking_id=${STARFY_TRACK_ID}&session_id=${sessionId}&event_type=page_view&event_data=${eventDataString}&t=${Date.now()}`;
+          
+          // Log para debug
+          console.log('Starfy Track: Sending Page View via Beacon to:', img.src);
+
+          img.style.width = '1px';
+          img.style.height = '1px';
+          img.style.position = 'absolute';
+          img.style.left = '-9999px';
+          img.style.top = '-9999px';
+          document.body.appendChild(img);
+          img.onload = () => { if(img.parentNode) img.parentNode.removeChild(img); };
+          img.onerror = () => { console.error('Starfy Track: Erro ao carregar beacon de rastreamento.'); if(img.parentNode) img.parentNode.removeChild(img); };
+        }
+
+        // --- INICIALIZAÇÃO ---
+
+        // 1. DISPARO INICIAL (Page View)
+        if (document.body) {
+          trackPageViewBeacon(); 
+        } else {
+          window.addEventListener('load', trackPageViewBeacon);
+        }
+        
+        // 2. Tenta extrair o checkout hash da URL (usado na maioria das implementações do checkout)
+        // Isso será útil para links diretos ou formas mais simples
+        function extractCheckoutHash(url) {
+          try {
+            const urlObj = new URL(url);
+            return urlObj.searchParams.get('p');
+          } catch (e) {
+            return null;
+          }
+        }
+        
+        // 3. MONITORAMENTO DE INTERAÇÕES (Início de Checkout)
+        
+        // Listener principal para cliques
+        document.addEventListener('click', (e) => {
+          let target = e.target;
+          while (target && target !== document.body) {
+            
+            // Opção A: Detecção por link <a> com a URL de checkout
+            if (target.tagName === 'A' && target.href && target.href.includes(CHECKOUT_ENDPOINT_PARTIAL)) {
+              const checkoutHash = extractCheckoutHash(target.href);
+              if (checkoutHash) {
+                sendEvent('initiate_checkout', { checkout_hash: checkoutHash, via: 'link_a' });
+                console.log('Starfy Track: Evento initiate_checkout disparado para hash:', checkoutHash, 'no link A.');
+                return; // Evento capturado, sair
+              }
+            }
+            
+            // Opção B: Detecção por Classe de Botão de Checkout (Fallback manual)
+            if (target.classList && target.classList.contains('starfy-checkout-btn')) {
+              // Tenta encontrar o hash no link ou em um atributo de dado se o link não for claro
+              const href = target.tagName === 'A' ? target.href : target.getAttribute('data-checkout-url');
+              let checkoutHash = null;
+              if(href) {
+                checkoutHash = extractCheckoutHash(href);
+              }
+              
+              // Se não encontrou o hash no href, use o ID do produto ou o nome da classe como fallback (menos ideal)
+              if(!checkoutHash) {
+                // Tenta obter o hash de um data-attribute auxiliar
+                checkoutHash = target.getAttribute('data-checkout-hash') || 'hash_via_class_unknown';
+              }
+
+              sendEvent('initiate_checkout', { checkout_hash: checkoutHash, via: 'button_class' });
+              console.log('Starfy Track: Evento initiate_checkout disparado via classe para hash:', checkoutHash);
+              return; // Evento capturado, sair
+            }
+            
+            target = target.parentElement;
+          }
+        });
+        
+        // Listener para interceptar envio de formulário (se o botão for um <button type="submit"> dentro de um <form>)
+        document.addEventListener('submit', (e) => {
+          const form = e.target;
+          if (form.tagName === 'FORM' && form.action.includes(CHECKOUT_ENDPOINT_PARTIAL)) {
+            
+            // Tenta encontrar o hash no action ou em um campo de formulário oculto
+            let checkoutHash = extractCheckoutHash(form.action);
+            
+            // Se não encontrou na action, verifica se há um campo 'p' dentro do form
+            if (!checkoutHash) {
+              const inputHash = form.querySelector('input[name="p"]');
+              if (inputHash) {
+                checkoutHash = inputHash.value;
+              }
+            }
+            
+            if (checkoutHash) {
+              sendEvent('initiate_checkout', { checkout_hash: checkoutHash, via: 'form_submit' });
+              console.log('Starfy Track: Evento initiate_checkout disparado via FORM submit para hash:', checkoutHash);
+              // O formulário continuará a ser enviado normalmente
+            }
+          }
+        });
+      })();
+    </script>
+  </head>
+
+  <body>
+    <!-- Meta Pixel Noscript -->
+    <noscript><img height="1" width="1" style="display:none"
+      src="https://www.facebook.com/tr?id=1517001036050499&ev=PageView&noscript=1"
+    /></noscript>
+    
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
